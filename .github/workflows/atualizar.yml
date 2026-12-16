@@ -1,0 +1,33 @@
+name: Atualizar painel
+
+on:
+  schedule:
+    # 7h, 12h e 18h no horário da Bahia (10h, 15h e 21h UTC)
+    - cron: "5 10,15,21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Gerar painel
+        run: python noticias.py
+
+      - name: Publicar
+        run: |
+          cp noticias.html index.html
+          touch .nojekyll
+          git config user.name "painel-bot"
+          git config user.email "painel-bot@users.noreply.github.com"
+          git add index.html noticias.html .nojekyll
+          git commit -m "Atualiza painel $(date -u +%F_%H%M)" || exit 0
+          git push
