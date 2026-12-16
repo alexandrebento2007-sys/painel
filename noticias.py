@@ -31,7 +31,7 @@ DIAS_MAX = 3         # ignora notícias mais antigas que isso
 EVITAR = [
     "fofoca", "bbb", "celebridade", "affair", "traição", "chocante",
     "bomba", "viraliza", "viralizou", "polêmica nas redes", "treta",
-    "ex-bbb", "influenciador", "influenciadora",
+    "ex-bbb", "influenciador", "influenciadora", "romance", "namor", "climão", "boca rosa",
 ]
 
 # ---------------------------------------------------------------- Fontes
@@ -62,29 +62,29 @@ F = {
 
 # Palavras-chave usadas quando a notícia vem de um feed geral
 POLITICA_BR = ["congresso", "senado", "câmara", "stf", "supremo", "lula", "governo", "ministro",
-               "ministra", "planalto", "deputad", "senador", "eleiç", "eleitoral", "pec ", "projeto de lei",
+               "ministra", "planalto", "deputad*", "senador*", "eleiç*", "eleitoral", "pec", "projeto de lei",
                "partido", "oposição", "tse", "pgr", "alcolumbre", "hugo motta", "votação"]
 CIENCIA = ["ciência", "cientista", "pesquisa", "estudo", "nasa", "espaço", "tecnologia", " ia ",
-           "inteligência artificial", "descoberta", "vacina", "planeta", "fóssil"]
+           "inteligência artificial", "descoberta", "vacina", "planeta", "fóssil", "big tech*"]
 BAHIA = ["bahia", "salvador", "baiano", "baiana", "feira de santana", "vitória da conquista", "ilhéus"]
 BRASILEIRAO = ["brasileirão", "série a", "rodada", "campeonato brasileiro"]
-SELECAO = ["seleção brasileira", "seleção", "ancelotti", "convoca"]
+SELECAO = ["seleção brasileira", "seleção", "ancelotti", "convoca*"]
 INTERNACIONAL = ["eua", "china", "europa", "rússia", "ucrânia", "israel", "trump", "onu", "argentina",
                  "venezuela", "frança", "alemanha", "reino unido", "japão", "índia", "irã", "otan",
-                 "papa", "mundo", "internacional", "presidente d"]
-ECON_MUNDO = ["eua", "china", "europa", "fed", "petróleo", "global", "mundial", "tarifa", "wall street",
-              "bolsas", "trump", "exporta", "importa", "fmi"]
+                 "papa", "putin", "zelensky", "netanyahu", "xi jinping", "casa branca", "europeu*"]
+ECON_MUNDO = ["fed", "petróleo", "economia global", "economia mundial", "tarifa*", "wall street",
+              "bolsas", "exporta*", "importa*", "fmi", "banco mundial", "recessão", "nasdaq", "dow jones"]
 GUERRA = ["guerra", "ataque", "conflito", "ucrânia", "rússia", "israel", "gaza", "hamas", "irã", "míssil",
-          "mísseis", "tropas", "cessar-fogo", "bombardeio", "militar", "nuclear"]
+          "mísseis", "tropas", "cessar-fogo", "bombardeio*", "exército", "drone*", "nuclear", "otan"]
 SELIC = ["selic", "banco central", "copom", "juros", "galípolo"]
 FISCAL = ["inflação", "ipca", "dólar", "câmbio", "pib", "fiscal", "arcabouço", "déficit", "haddad",
-          "orçamento", "arrecadação", "dívida pública"]
+          "orçamento", "arrecadação", "dívida pública", "contas públicas", "meta fiscal"]
 EMPRESAS = ["ibovespa", "bolsa", "ações", "empresa", "lucro", "petrobras", "vale", "b3", "balanço",
-            "investidor"]
+            "investidor*", "mercado financeiro"]
 TRAGEDIA = ["tragédia", "mortos", "mortes", "desabamento", "enchente", "deslizamento", "incêndio",
-            "queda de avião", "desaparecidos", "vítimas", "temporal"]
-MERCADO_BOLA = ["contrata", "reforço", "transferência", "negocia", "acerto", "proposta", "renova",
-                "empréstimo", "vendido", "anuncia"]
+            "queda de avião", "desaparecidos", "vítimas", "temporal", "desastre"]
+MERCADO_BOLA = ["contrata*", "reforço", "transferência", "negocia*", "acerto", "proposta", "renova*",
+                "empréstimo", "vendido", "saída", "saídas"]
 CHAMPIONS = ["champions", "liga dos campeões"]
 PREMIER = ["premier league", "campeonato inglês", "manchester", "liverpool", "arsenal", "chelsea",
            "tottenham", "newcastle", "aston villa"]
@@ -218,7 +218,16 @@ def aceitavel(it, palavras):
         return False
     if it["data"] and datetime.now(timezone.utc) - it["data"] > timedelta(days=DIAS_MAX):
         return False
-    return palavras is None or any(p in t for p in palavras)
+    return palavras is None or any(casa_palavra(p, t) for p in palavras)
+
+
+def casa_palavra(chave, texto):
+    """Compara palavras inteiras; com * no fim, aceita o começo da palavra (ex.: deputad*)."""
+    if chave.endswith("*"):
+        padrao = r"(?<!\w)" + re.escape(chave[:-1])
+    else:
+        padrao = r"(?<!\w)" + re.escape(chave.strip()) + r"(?!\w)"
+    return re.search(padrao, texto) is not None
 
 
 def remover_repetidos(itens):
